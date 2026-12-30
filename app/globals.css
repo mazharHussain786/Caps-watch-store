@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #121212;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-cream: #ffffff;
+  --color-ink: #121212;
+  --color-forest: #121212;
+  --color-gold: #6b6b6b;
+  --color-sand: #e5e5e5;
+  --color-muted: #6b6b6b;
+  --color-clay: #c4301c;
+  --font-sans: var(--font-dm-sans);
+  --font-serif: var(--font-dm-sans);
+  --font-urdu: var(--font-nastaliq);
+}
+
+html {
+  scroll-behavior: auto;
+  scroll-padding-top: 6.5rem;
+  overflow-x: clip;
+  scrollbar-gutter: stable;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-dm-sans), sans-serif;
+  overflow-x: clip;
+}
+
+button,
+[type="button"],
+[type="submit"],
+[type="reset"] {
+  cursor: pointer;
+}
+
+button:disabled,
+[type="button"]:disabled,
+[type="submit"]:disabled,
+[type="reset"]:disabled {
+  cursor: not-allowed;
+}
+
+.font-serif {
+  font-family: var(--font-dm-sans), sans-serif;
+}
+
+.font-urdu {
+  font-family: var(--font-nastaliq), serif;
+}
