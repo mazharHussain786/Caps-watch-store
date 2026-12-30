@@ -1,11 +1,8 @@
 import "server-only";
 
-import { cacheLife, cacheTag, io } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { ObjectId, type WithId } from "mongodb";
-import { productDescription } from "@/lib/catalog";
 import { getDb } from "@/lib/mongodb";
-import { seedCategories, seedProducts } from "@/lib/seed-data";
-import { ensureUsers } from "@/lib/users";
 import type {
   AdminCategory,
   AdminProduct,
@@ -38,10 +35,6 @@ type ProductDoc = {
   featured?: boolean;
   createdAt: Date;
   updatedAt: Date;
-};
-
-const globalForSeed = globalThis as typeof globalThis & {
-  _ridaSeedPromise?: Promise<void>;
 };
 
 function toCategory(doc: WithId<CategoryDoc>): Category {
@@ -85,140 +78,6 @@ async function collections() {
   };
 }
 
-export async function ensureSeed() {
-  await io();
-
-  if (!globalForSeed._ridaSeedPromise) {
-    globalForSeed._ridaSeedPromise = seedIfEmpty().catch((error) => {
-      globalForSeed._ridaSeedPromise = undefined;
-      throw error;
-    });
-  }
-
-  await globalForSeed._ridaSeedPromise;
-}
-
-async function seedIfEmpty() {
-  await ensureUsers();
-  const { categories, products } = await collections();
-
-  await categories.createIndex({ slug: 1 }, { unique: true });
-  await products.createIndex({ slug: 1 }, { unique: true });
-
-  const now = new Date();
-  const categoryCount = await categories.countDocuments();
-
-  if (categoryCount === 0) {
-    await categories.insertMany(
-      seedCategories.map((category) => ({
-        ...category,
-        createdAt: now,
-        updatedAt: now,
-      })),
-    );
-  }
-
-  const productCount = await products.countDocuments();
-  if (productCount === 0) {
-    const categoryMap = new Map(
-      seedCategories.map((category) => [category.slug, category.name]),
-    );
-
-    await products.insertMany(
-      seedProducts.map((product) => ({
-        slug: product.slug,
-        name: product.name,
-        categorySlug: product.categorySlug,
-        price: product.price,
-        compareAt: product.compareAt,
-        badge: product.badge,
-        colors: product.colors,
-        images: product.images,
-        description: productDescription({
-          id: product.slug,
-          name: product.name,
-          category: categoryMap.get(product.categorySlug) ?? product.categorySlug,
-          categorySlug: product.categorySlug,
-          price: product.price,
-          compareAt: product.compareAt,
-          colors: product.colors,
-          image: product.images[0],
-          images: product.images,
-          description: "",
-        }),
-        colorfulBg: product.colorfulBg,
-        featured: Boolean(product.featured),
-        createdAt: now,
-        updatedAt: now,
-      })),
-    );
-  }
-
-  await ensureCatalogLinks();
-}
-
-async function ensureCatalogLinks() {
-  const { categories, products } = await collections();
-  const now = new Date();
-  const categoryMap = new Map(
-    seedCategories.map((category) => [category.slug, category.name]),
-  );
-
-  for (const category of seedCategories) {
-    await categories.updateOne(
-      { slug: category.slug },
-      {
-        $setOnInsert: {
-          ...category,
-          createdAt: now,
-          updatedAt: now,
-        },
-      },
-      { upsert: true },
-    );
-  }
-
-  for (const product of seedProducts) {
-    const existing = await products.findOne({ slug: product.slug });
-    if (existing) {
-      if (typeof existing.featured !== "boolean") {
-        await products.updateOne(
-          { slug: product.slug },
-          { $set: { featured: Boolean(product.featured), updatedAt: now } },
-        );
-      }
-      continue;
-    }
-
-    await products.insertOne({
-      slug: product.slug,
-      name: product.name,
-      categorySlug: product.categorySlug,
-      price: product.price,
-      compareAt: product.compareAt,
-      badge: product.badge,
-      colors: product.colors,
-      images: product.images,
-      description: productDescription({
-        id: product.slug,
-        name: product.name,
-        category: categoryMap.get(product.categorySlug) ?? product.categorySlug,
-        categorySlug: product.categorySlug,
-        price: product.price,
-        compareAt: product.compareAt,
-        colors: product.colors,
-        image: product.images[0],
-        images: product.images,
-        description: "",
-      }),
-      colorfulBg: product.colorfulBg,
-      featured: Boolean(product.featured),
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
-}
-
 export async function getCategories(): Promise<Category[]> {
   "use cache";
   cacheLife("catalog");
@@ -230,7 +89,6 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getCategoryById(id: string) {
-  await ensureSeed();
   if (!ObjectId.isValid(id)) return null;
   const { categories } = await collections();
   const doc = await categories.findOne({ _id: new ObjectId(id) });
@@ -314,7 +172,6 @@ export async function getProductBySlug(slug: string) {
 }
 
 export async function loadCatalog() {
-  await ensureSeed();
   const [categories, products, featured] = await Promise.all([
     getCategories(),
     getProducts(),
@@ -342,7 +199,6 @@ export async function listAdminProducts(query: {
   page?: number;
   pageSize?: number;
 }): Promise<PagedResult<AdminProduct>> {
-  await ensureSeed();
   const { categories, products } = await collections();
   const { page, pageSize, skip } = pageParams(query.page ?? 1, query.pageSize ?? 8);
   const q = query.q?.trim() ?? "";
@@ -375,7 +231,6 @@ export async function listAdminProducts(query: {
 }
 
 export async function getAdminProduct(id: string) {
-  await ensureSeed();
   if (!ObjectId.isValid(id)) return null;
   const { categories, products } = await collections();
   const product = await products.findOne({ _id: new ObjectId(id) });
@@ -393,7 +248,6 @@ export async function listAdminCategories(query: {
   page?: number;
   pageSize?: number;
 }): Promise<PagedResult<AdminCategory>> {
-  await ensureSeed();
   const { categories, products } = await collections();
   const { page, pageSize, skip } = pageParams(query.page ?? 1, query.pageSize ?? 8);
   const q = query.q?.trim() ?? "";
@@ -428,14 +282,12 @@ export async function listAdminCategories(query: {
 }
 
 export async function getAdminCategoryOptions() {
-  await ensureSeed();
   const { categories } = await collections();
   const docs = await categories.find().sort({ name: 1 }).toArray();
   return docs.map(toCategory);
 }
 
 export async function getAdminStats() {
-  await ensureSeed();
   const { categories, products } = await collections();
   const [productCount, categoryCount] = await Promise.all([
     products.countDocuments(),

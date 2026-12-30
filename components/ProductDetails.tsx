@@ -33,6 +33,7 @@ export function ProductDetails({ product }: { product: Product }) {
       color,
       size,
       quantity,
+      product,
     });
     toast.success("Added to cart", {
       description: `${product.name} · Size ${size} · Qty ${quantity}`,

@@ -6,12 +6,17 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useCart } from "@/components/CartProvider";
 import { useStoreSettings } from "@/components/StoreSettingsProvider";
-import { cartLineKey, cartSubtotal, resolveCartLines } from "@/lib/cart";
+import {
+  cartLineKey,
+  cartOrderItems,
+  cartSubtotal,
+  resolveCartLines,
+} from "@/lib/cart";
 import { formatPkr } from "@/lib/catalog";
 import type { Order } from "@/lib/types";
 
 export function CheckoutForm() {
-  const { items, products, productsReady, clearCart } = useCart();
+  const { items, productsReady, clearCart } = useCart();
   const { codText, deliveryCharges } = useStoreSettings();
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
   const [error, setError] = useState("");
@@ -28,7 +33,7 @@ export function CheckoutForm() {
     mode: "onChange",
     defaultValues: { name: "", city: "", address: "", phone: "" },
   });
-  const lines = resolveCartLines(items, products);
+  const lines = resolveCartLines(items);
   const subtotal = cartSubtotal(lines);
   const total = subtotal + deliveryCharges;
 
@@ -57,7 +62,7 @@ export function CheckoutForm() {
         phone: values.phone,
         city: values.city,
         address: values.address,
-        items,
+        items: cartOrderItems(items),
       }),
     });
     const data = (await response.json()) as { error?: string; order?: Order };

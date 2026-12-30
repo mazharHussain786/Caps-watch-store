@@ -3,16 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProductCard } from "@/components/ProductCard";
-import { seedCategories } from "@/lib/seed-data";
 import { getCategories, getCategoryBySlug, getProductsByCategory } from "@/lib/store";
 
 export async function generateStaticParams() {
   const categories = await getCategories();
-  const slugs = categories.length
-    ? categories.map((category) => category.slug)
-    : seedCategories.map((category) => category.slug);
-
-  return slugs.map((slug) => ({ slug }));
+  return categories.map((category) => ({ slug: category.slug }));
 }
 
 export async function generateMetadata({

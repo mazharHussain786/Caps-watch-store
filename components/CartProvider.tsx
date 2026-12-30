@@ -4,13 +4,10 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import type { Product } from "@/lib/types";
 import {
   CART_EVENT,
   CART_STORAGE_KEY,
@@ -23,7 +20,6 @@ import {
 
 type CartContextValue = {
   items: CartItem[];
-  products: Product[];
   productsReady: boolean;
   count: number;
   addItem: (item: CartItem) => void;
@@ -70,30 +66,25 @@ function getServerSnapshot() {
   return EMPTY_CART;
 }
 
+function subscribeReady() {
+  return () => undefined;
+}
+
+function getClientReady() {
+  return true;
+}
+
+function getServerReady() {
+  return false;
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const items = useSyncExternalStore(subscribe, readCart, getServerSnapshot);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [productsReady, setProductsReady] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetch("/api/products")
-      .then((response) => response.json())
-      .then((data: { products?: Product[] }) => {
-        if (!cancelled) {
-          setProducts(data.products ?? []);
-          setProductsReady(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setProductsReady(true);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const productsReady = useSyncExternalStore(
+    subscribeReady,
+    getClientReady,
+    getServerReady,
+  );
 
   const addItem = useCallback((item: CartItem) => {
     const current = readCart();
@@ -104,6 +95,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           cartLineKey(line) === key
             ? {
                 ...line,
+                product: item.product,
                 quantity: Math.min(
                   MAX_CART_QUANTITY,
                   line.quantity + item.quantity,
@@ -162,7 +154,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       items,
-      products,
       productsReady,
       count: cartCount(items),
       addItem,
@@ -170,7 +161,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem,
       clearCart,
     }),
-    [items, products, productsReady, addItem, updateQuantity, removeItem, clearCart],
+    [items, productsReady, addItem, updateQuantity, removeItem, clearCart],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

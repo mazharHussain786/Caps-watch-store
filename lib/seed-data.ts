@@ -27,7 +27,7 @@ export const seedCategories = [
     slug: "imama-caps",
     name: "Imama Caps",
     copy: "Classic wrap for Jummah",
-    image: "/uploads/1798559954849-b2d5675783af.jpg",
+    image: "/images/cat-imama-caps.jpg",
   },
 ];
 

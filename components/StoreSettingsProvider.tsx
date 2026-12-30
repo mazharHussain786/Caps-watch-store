@@ -3,7 +3,6 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -35,35 +34,20 @@ export function StoreSettingsProvider({
   children: ReactNode;
   initial?: StoreSettings;
 }) {
-  const [settings, setSettings] = useState<StoreSettings>(
-    initial ?? DEFAULT_SETTINGS,
-  );
-
-  useEffect(() => {
-    fetch("/api/settings")
-      .then((response) => response.json())
-      .then((data: Partial<StoreSettings>) => {
-        setSettings((current) => ({
-          name: data.name?.trim() || current.name,
-          address: data.address?.trim() || current.address,
-          codText: data.codText?.trim() || current.codText,
-          deliveryCharges:
-            typeof data.deliveryCharges === "number"
-              ? data.deliveryCharges
-              : current.deliveryCharges,
-        }));
-      })
-      .catch(() => undefined);
-  }, []);
+  const [override, setOverride] = useState<StoreSettings | null>(null);
+  const settings = override ?? initial ?? DEFAULT_SETTINGS;
 
   const value = useMemo(
     () => ({
       ...settings,
       setName: (name: string) =>
-        setSettings((current) => ({ ...current, name })),
-      setSettings,
+        setOverride((current) => ({
+          ...(current ?? initial ?? DEFAULT_SETTINGS),
+          name,
+        })),
+      setSettings: setOverride,
     }),
-    [settings],
+    [initial, settings],
   );
 
   return (

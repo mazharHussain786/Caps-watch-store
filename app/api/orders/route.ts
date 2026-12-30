@@ -1,5 +1,5 @@
 import { createOrder } from "@/lib/orders";
-import type { CartItem } from "@/lib/cart";
+import type { CartOrderItem } from "@/lib/cart";
 
 export async function POST(request: Request) {
   try {
@@ -8,7 +8,7 @@ export async function POST(request: Request) {
       phone?: string;
       city?: string;
       address?: string;
-      items?: CartItem[];
+      items?: CartOrderItem[];
     };
 
     const result = await createOrder({

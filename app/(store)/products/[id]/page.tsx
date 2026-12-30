@@ -5,7 +5,12 @@ import { Suspense } from "react";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetails } from "@/components/ProductDetails";
 import { productDescription, relatedProducts } from "@/lib/catalog";
-import { ensureSeed, getProductBySlug, getProducts } from "@/lib/store";
+import { getProductBySlug, getProducts } from "@/lib/store";
+
+export async function generateStaticParams() {
+  const products = await getProducts();
+  return products.map((product) => ({ id: product.id }));
+}
 
 export async function generateMetadata({
   params,
@@ -13,7 +18,6 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  await ensureSeed();
   const product = await getProductBySlug(id);
 
   if (!product) {
@@ -48,7 +52,6 @@ async function ProductPageContent({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  await ensureSeed();
   const [product, products] = await Promise.all([
     getProductBySlug(id),
     getProducts(),

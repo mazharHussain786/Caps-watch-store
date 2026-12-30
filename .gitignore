@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# database dumps
+/backups/
+
 # uploaded product and category images
 /public/uploads/*
 !/public/uploads/.gitkeep

@@ -17,14 +17,14 @@ import { colorName } from "@/lib/product-colors";
 import { whatsappOrderUrl } from "@/lib/whatsapp";
 
 export function CartView() {
-  const { items, products, productsReady, updateQuantity, removeItem } = useCart();
+  const { items, productsReady, updateQuantity, removeItem } = useCart();
   const { codText, deliveryCharges } = useStoreSettings();
   const [pendingRemove, setPendingRemove] = useState<{
     item: CartItem;
     name: string;
   } | null>(null);
 
-  const lines = resolveCartLines(items, products);
+  const lines = resolveCartLines(items);
   const subtotal = cartSubtotal(lines);
   const total = subtotal + deliveryCharges;
 

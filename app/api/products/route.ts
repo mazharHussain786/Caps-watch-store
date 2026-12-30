@@ -1,8 +1,7 @@
-import { ensureSeed, getProducts } from "@/lib/store";
+import { getProducts } from "@/lib/store";
 
 export async function GET() {
   try {
-    await ensureSeed();
     const products = await getProducts();
     return Response.json({ products });
   } catch (error) {

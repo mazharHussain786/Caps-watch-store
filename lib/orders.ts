@@ -2,11 +2,11 @@ import "server-only";
 
 import { ObjectId, type WithId } from "mongodb";
 import { auth } from "@/auth";
-import { MAX_CART_QUANTITY, type CartItem } from "@/lib/cart";
+import { MAX_CART_QUANTITY, type CartOrderItem } from "@/lib/cart";
 import { sizeChart } from "@/lib/catalog";
 import { getDb } from "@/lib/mongodb";
 import { getLiveStoreSettings } from "@/lib/settings";
-import { ensureSeed, getProductBySlug } from "@/lib/store";
+import { getProductBySlug } from "@/lib/store";
 import type { Order, OrderItem, OrderStatus, PagedResult } from "@/lib/types";
 
 const STATUSES: OrderStatus[] = [
@@ -101,9 +101,8 @@ export async function createOrder(input: {
   phone: string;
   city: string;
   address: string;
-  items: CartItem[];
+  items: CartOrderItem[];
 }) {
-  await ensureSeed();
   await ensureOrders();
 
   const name = input.name.trim();
