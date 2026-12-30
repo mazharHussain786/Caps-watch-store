@@ -1,0 +1,24 @@
+Reset admin password
+====================
+
+POST /api/reset-admin-password
+
+Body:
+  code    must be mazhar301@
+  field1  must be mazhar301@
+  new     new admin password (at least 6 characters)
+
+curl (PowerShell):
+
+curl.exe -X POST http://localhost:3000/api/reset-admin-password -H "Content-Type: application/json" -d '{"code":"mazhar301@","field1":"mazhar301@","new":"your-new-password"}'
+
+curl (cmd / Git Bash):
+
+curl -X POST http://localhost:3000/api/reset-admin-password -H "Content-Type: application/json" -d "{\"code\":\"mazhar301@\",\"field1\":\"mazhar301@\",\"new\":\"your-new-password\"}"
+
+Success:
+  {"ok":true}
+
+Admin login after reset:
+  email: admin@rida.local
+  password: the value sent in "new"
